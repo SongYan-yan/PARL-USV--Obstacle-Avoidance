@@ -1,0 +1,20 @@
+<launch>
+  <arg name="run_id" default="run01"/>
+  <arg name="dry_run" default="true"/>
+  <arg name="enable_actuation" default="false"/>
+  <arg name="record_bag" default="false"/>
+  <arg name="bag_dir" default="$(env HOME)/bz_bags"/>
+  <arg name="localization_source" default="mavros"/>
+  <arg name="fastlio_odom_topic" default="/Odometry"/>
+  <include file="$(find usv_control)/launch/obstacle_avoidance_common.launch">
+    <arg name="map_mode" value="unknown"/>
+    <arg name="scenario" value="unknown"/>
+    <arg name="run_id" value="$(arg run_id)"/>
+    <arg name="dry_run" value="$(arg dry_run)"/>
+    <arg name="enable_actuation" value="$(arg enable_actuation)"/>
+    <arg name="record_bag" value="$(arg record_bag)"/>
+    <arg name="bag_dir" value="$(arg bag_dir)"/>
+    <arg name="localization_source" value="$(arg localization_source)"/>
+    <arg name="fastlio_odom_topic" value="$(arg fastlio_odom_topic)"/>
+  </include>
+</launch>

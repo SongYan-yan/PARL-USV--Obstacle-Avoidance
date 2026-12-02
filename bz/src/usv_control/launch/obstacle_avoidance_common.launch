@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="map_mode"/>
+  <arg name="scenario"/>
+  <arg name="run_id" default="run01"/>
+  <arg name="dry_run" default="true"/>
+  <arg name="enable_actuation" default="false"/>
+  <arg name="record_bag" default="false"/>
+  <arg name="bag_dir" default="$(env HOME)/bz_bags"/>
+  <arg name="localization_source" default="mavros"/>
+  <arg name="fastlio_odom_topic" default="/Odometry"/>
+  <arg name="fastlio_pose_topic" default="/usv/localization/pose"/>
+  <arg name="fastlio_velocity_topic" default="/usv/localization/velocity_body"/>
+
+  <group if="$(eval arg('localization_source') == 'fastlio')">
+    <node pkg="usv_control" type="fastlio_odometry_adapter.py"
+          name="fastlio_odometry_adapter" output="screen" required="true">
+      <param name="odom_topic" value="$(arg fastlio_odom_topic)"/>
+      <param name="pose_topic" value="$(arg fastlio_pose_topic)"/>
+      <param name="velocity_topic" value="$(arg fastlio_velocity_topic)"/>
+      <param name="output_frame" value="map"/>
+      <param name="velocity_filter_alpha" value="0.45"/>
+      <param name="max_derivative_dt" value="0.5"/>
+    </node>
+  </group>
+
+  <node if="$(arg record_bag)" pkg="rosbag" type="record"
+        name="avoidance_bag_recorder" output="screen"
+        args="--lz4 --split --size=2048 -o $(arg bag_dir)/$(arg map_mode)_$(arg scenario)_$(arg run_id) /Odometry /usv/localization/pose /usv/localization/velocity_body /mavros/state /mavros/local_position/pose /mavros/local_position/velocity_body /mavros/rc/out /lslidar_point_cloud /usv/navigation_goal /usv_experiment/status /usv_experiment/planner_diagnostics /usv_experiment/command /usv_experiment/path /usv_experiment/predicted_trajectory /usv_experiment/obstacles /mavros/setpoint_velocity/cmd_vel /tf /tf_static"/>
+
+  <node pkg="usv_control" type="physical_experiment_node.py"
+        name="parl_usv_obstacle_avoidance" output="screen" required="true">
+    <rosparam command="load" file="$(find usv_control)/config/avoidance.yaml"/>
+    <param name="map_mode" value="$(arg map_mode)"/>
+    <param name="method" value="u_parl_rrt_star"/>
+    <param name="scenario" value="$(arg scenario)"/>
+    <param name="run_id" value="$(arg run_id)"/>
+    <param name="dry_run" value="$(arg dry_run)"/>
+    <param name="enable_actuation" value="$(arg enable_actuation)"/>
+    <param if="$(eval arg('localization_source') == 'fastlio')"
+           name="pose_topic" value="$(arg fastlio_pose_topic)"/>
+    <param if="$(eval arg('localization_source') == 'fastlio')"
+           name="velocity_topic" value="$(arg fastlio_velocity_topic)"/>
+    <param name="obstacle_config"
+           value="$(find usv_control)/config/fixed_obstacles.yaml"/>
+  </node>
+</launch>

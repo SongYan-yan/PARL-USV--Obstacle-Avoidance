@@ -1,0 +1,119 @@
+# Common parameters for all physical experiments.
+# Circular footprint used by the planner.  The previous 0.50 m value plus the
+# 0.50 m buoy and the 0.446 m prediction tube produced a 1.446 m exclusion
+# radius.  Use 0.40 m as the revised circular planning footprint; verify this
+# remains no smaller than the required hull clearance before the next test.
+# Keep the buoy radius equal to the physical marker radius.
+ship_radius: 0.4
+buoy_radius: 0.5
+cruise_speed: 0.6
+avoidance_speed: 0.8
+# PX4 velocity-setpoint calibration from the 2026-11-27 PWM=2000 test.
+# Prediction continues to use the planned physical speed; only MAVROS
+# execution receives this gain.
+velocity_command_gain: 1.60
+velocity_command_max: 0.8
+# A small forward compensation offsets differential-turn drag without
+# changing the speed used by the path tracker or PARL prediction.
+turn_speed_compensation_gain: 0.10
+actuation_velocity_max: 1.30
+max_turn_rate: 0.30
+# Keep normal candidates on forward arcs: |yaw_rate| <= curvature * speed.
+# Domain-invalid recovery remains available through the physics fallback.
+max_turn_curvature: 0.35
+parl_pwm_min: 1575
+parl_pwm_max: 1700
+parl_pwm_guard_min: 1578
+parl_pwm_guard_max: 1685
+parl_enter_cycles: 10
+turn_angle_gain: 0.55
+# The 0.12 rad test produced 0.34/-0.20 rad/s and drove the inner PWM below
+# the PARL domain.  Limit differential steering while retaining forward arcs.
+max_velocity_angle: 0.10
+# Entering this goal region latches a stop; speed settlement is checked after.
+goal_tolerance: 1.20
+goal_speed_tolerance: 0.30
+goal_confirm_cycles: 5
+control_hz: 20.0
+# RRT* remains event-driven inside this loop; collision-aware local command
+# selection is refreshed every 0.20 s.  A non-reentrant guard skips a cycle
+# if a full RRT* solve is still running.
+plan_hz: 5.0
+replan_distance: 0.5
+replan_cross_track: 0.65
+goal_slowdown_distance: 4.0
+pose_timeout: 0.5
+lidar_timeout: 1.0
+prediction_steps: 30
+prediction_dt: 0.1
+emergency_clearance: 0.0
+# A previous command may bridge one delayed local-planner cycle only after a
+# fresh rollout from the current state confirms that it remains collision-free.
+safe_command_timeout: 0.40
+parl_use_rc_output_history: true
+rc_output_max_age: 0.5
+rc_left_channel: 0
+rc_right_channel: 1
+parl_uncertainty_enabled: true
+# A physics fallback must not silently inherit the PARL 90% tube.  This fixed
+# margin is deliberately separate and is reported in experiment metadata.
+physics_fallback_uncertainty: 0.20
+# Inflate the global obstacle field by the maximum calibrated U-PARL position
+# uncertainty. Domain-invalid turns are checked by the physics fallback.
+rrt_safety_margin: 0.45
+# Calibrated 90% position-error tube at 0.1 s intervals. The calibration
+# includes the deployed seed42 PARL family and is only applied by U-PARL.
+parl_uncertainty_profile: [0.030271, 0.054507, 0.076504, 0.097651, 0.115393,
+  0.130895, 0.146716, 0.162705, 0.176748, 0.192088, 0.204983, 0.217547,
+  0.231066, 0.244738, 0.254681, 0.270207, 0.279761, 0.290902, 0.305185,
+  0.319872, 0.333962, 0.349551, 0.360249, 0.368412, 0.377231, 0.389891,
+  0.402481, 0.416467, 0.433080, 0.446385]
+
+fixed_frame: map
+obstacle_coordinate_mode: start_relative
+initial_pose_samples: 20
+pose_topic: /mavros/local_position/pose
+velocity_topic: /mavros/local_position/velocity_body
+cloud_topic: /lslidar_point_cloud
+goal_topic: /usv/navigation_goal
+default_goal: [-15.0, 0.0]
+
+laser_offset_x: 0.05
+laser_offset_y: 0.0
+laser_offset_yaw: -1.5708
+lidar_z_min: -0.5
+lidar_z_max: 3.0
+lidar_self_mask_radius: 0.8
+lidar_min_range: 0.8
+lidar_max_range: 20.0
+lidar_front_fov_deg: 180.0
+lidar_voxel_size: 0.15
+lidar_max_points: 4000
+
+map_width: 30.0
+map_height: 30.0
+map_resolution: 0.15
+map_history_frames: 8
+map_obstacle_threshold: 2
+
+rrt_step_size: 0.8
+rrt_goal_bias: 0.20
+rrt_max_iterations: 1200
+rrt_goal_tolerance: 0.9
+rrt_sample_margin: 5.0
+rrt_neighbor_radius: 2.5
+# Multi-candidate RRT*: independent seeds are compared after shortcutting and
+# safety rechecking. No left/right passing side is prescribed.
+rrt_candidate_seeds: [7, 73]
+rrt_candidate_time_budget: 0.12
+rrt_total_time_budget: 0.25
+rrt_score_length_weight: 1.0
+rrt_score_heading_weight: 1.2
+rrt_score_curvature_weight: 0.8
+rrt_score_clearance_weight: 4.0
+# Clearance is measured after hull, obstacle and fixed RRT safety inflation;
+# keep only a small numerical boundary guard here.
+rrt_min_clearance: 0.05
+# Retained for backward-compatible parameter overrides.
+rrt_planning_time_budget: 0.45
+rrt_seed: 42
